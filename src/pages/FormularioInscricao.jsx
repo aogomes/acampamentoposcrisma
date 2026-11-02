@@ -91,8 +91,8 @@ export const FormularioInscricao = () => {
     camiseta: '',
     camiseta_infantil: '',
     outras_informacoes: '',
-    aceite_termos_dados: false,
-    aceite_termo_imagem: false,
+    aceite_termos_dados: true,
+    aceite_termo_imagem: true,
     // Vínculos existentes no sistema
     conjuge_id: '',
     user_id: '',
