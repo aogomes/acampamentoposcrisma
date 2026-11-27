@@ -1,11 +1,34 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
-import { Users, Info, Edit2, Trash2, CheckCircle2, ClipboardCheck } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Users, Info, Edit2, Trash2, CheckCircle2, ClipboardCheck, Tent, Calendar, MapPin, Clock, ArrowRight, X } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+
+const formatarDataBR = (dataStr) => {
+  if (!dataStr) return '';
+  const apenasData = dataStr.split('T')[0];
+  const partes = apenasData.split('-');
+  if (partes.length === 3) {
+    const [ano, mes, dia] = partes;
+    return `${dia}/${mes}/${ano}`;
+  }
+  return dataStr;
+};
+
+const formatarPeriodoEvento = (evento) => {
+  if (!evento) return '';
+  if (evento.data_inicio && evento.data_fim) {
+    return `${formatarDataBR(evento.data_inicio)} a ${formatarDataBR(evento.data_fim)}`;
+  }
+  if (evento.data_inicio) {
+    return formatarDataBR(evento.data_inicio);
+  }
+  return '';
+};
 
 export const Dashboard = () => {
   const { user, userProfile, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
   const [afilhados, setAfilhados] = useState([]);
   const [padrinho, setPadrinho] = useState(null);
   const [madrinha, setMadrinha] = useState(null);
@@ -18,11 +41,42 @@ export const Dashboard = () => {
   const [inscricaoAtual, setInscricaoAtual] = useState(null);
   const [isUpdatingInscricao, setIsUpdatingInscricao] = useState(false);
 
+  const [eventoConvite, setEventoConvite] = useState(null);
+  const [showConviteInscricao, setShowConviteInscricao] = useState(false);
+
+  const handleAdiarConvite = useCallback(() => {
+    setShowConviteInscricao(false);
+  }, []);
+
   useEffect(() => {
     if (userProfile) {
       loadDashboardData();
     }
   }, [userProfile]);
+
+  useEffect(() => {
+    if (!showConviteInscricao) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        handleAdiarConvite();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showConviteInscricao, handleAdiarConvite]);
+
+  const handleInscreverAgora = () => {
+    setShowConviteInscricao(false);
+    if (!eventoConvite?.id) {
+      navigate('/minhas-inscricoes');
+      return;
+    }
+    if (pessoaProfile?.id) {
+      navigate(`/inscricao/${pessoaProfile.id}?eventoId=${eventoConvite.id}`);
+    } else {
+      navigate(`/inscricao?eventoId=${eventoConvite.id}`);
+    }
+  };
 
   const loadDashboardData = async () => {
     setLoading(true);
@@ -44,7 +98,7 @@ export const Dashboard = () => {
       // Buscar eventos ativos
       const { data: eventosData } = await supabase
         .from('apc_evento')
-        .select('id, descricao, equipes')
+        .select('id, descricao, equipes, data_inicio, data_fim, local, tema')
         .eq('status', 'ATIVO')
         .order('data_inicio', { ascending: false });
 
@@ -55,17 +109,45 @@ export const Dashboard = () => {
         const primeiroEvento = eventos[0];
         setEventoAtivo(primeiroEvento);
 
-        // Buscar inscrição no evento ativo
+        // Buscar inscrições do usuário nos eventos ativos
+        let inscricoesUsuario = [];
         if (currentPessoa) {
-          const { data: inscricaoData } = await supabase
+          const { data: inscricoesData } = await supabase
             .from('apc_acampamento')
             .select('*')
-            .eq('evento_id', primeiroEvento.id)
-            .eq('pessoa_id', currentPessoa.id)
-            .maybeSingle();
+            .in('evento_id', eventos.map((ev) => ev.id))
+            .eq('pessoa_id', currentPessoa.id);
 
-          setInscricaoAtual(inscricaoData);
+          inscricoesUsuario = inscricoesData || [];
+          const inscricaoPrimeiro = inscricoesUsuario.find((i) => i.evento_id === primeiroEvento.id) || null;
+          setInscricaoAtual(inscricaoPrimeiro);
+        } else {
+          setInscricaoAtual(null);
         }
+
+        // Avaliar se deve exibir o convite de inscrição (oculta para ADMIN/GESTOR e quando há troca de senha obrigatória)
+        const perfilUsuario = userProfile?.perfil;
+        const ehAdminOuGestor = perfilUsuario === 'ADMIN' || perfilUsuario === 'GESTOR';
+        if (!ehAdminOuGestor && !userProfile?.deve_alterar_senha) {
+          const eventosInscritosIds = new Set(inscricoesUsuario.map((i) => i.evento_id));
+          const eventoPendente = eventos.find((ev) => !eventosInscritosIds.has(ev.id)) || null;
+
+          if (eventoPendente) {
+            setEventoConvite(eventoPendente);
+            setShowConviteInscricao(true);
+          } else {
+            setEventoConvite(null);
+            setShowConviteInscricao(false);
+          }
+        } else {
+          setEventoConvite(null);
+          setShowConviteInscricao(false);
+        }
+      } else {
+        setEventoAtivo(null);
+        setInscricaoAtual(null);
+        setEventoConvite(null);
+        setShowConviteInscricao(false);
       }
 
       if (currentPessoa) {
@@ -374,6 +456,149 @@ export const Dashboard = () => {
               </button>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Modal de Convite para Inscrição no Evento Ativo */}
+      {showConviteInscricao && eventoConvite && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-convite-inscricao-titulo"
+          onClick={handleAdiarConvite}
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.65)',
+            backdropFilter: 'blur(4px)',
+            zIndex: 9998,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1rem'
+          }}
+        >
+          <div
+            className="glass-panel"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '460px',
+              backgroundColor: '#ffffff',
+              padding: '2rem',
+              borderRadius: '16px',
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.1)',
+              position: 'relative'
+            }}
+          >
+            <button
+              type="button"
+              onClick={handleAdiarConvite}
+              aria-label="Fechar aviso"
+              style={{
+                position: 'absolute',
+                top: '1rem',
+                right: '1rem',
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                color: 'var(--text-secondary)',
+                padding: '0.25rem',
+                borderRadius: '6px'
+              }}
+            >
+              <X size={20} />
+            </button>
+
+            <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
+              <div
+                style={{
+                  width: '56px',
+                  height: '56px',
+                  borderRadius: '50%',
+                  backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                  color: '#2563eb',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginBottom: '1rem'
+                }}
+              >
+                <Tent size={28} />
+              </div>
+
+              <h2
+                id="modal-convite-inscricao-titulo"
+                style={{ fontSize: '1.35rem', fontWeight: 'bold', margin: '0 0 0.5rem 0', color: 'var(--text-primary)' }}
+              >
+                Inscrições Abertas!
+              </h2>
+
+              <p style={{ fontSize: '0.925rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
+                Olá, <strong style={{ color: 'var(--text-primary)' }}>{userProfile.nome?.split(' ')[0] || 'participante'}</strong>! Percebemos que você ainda não está inscrito(a) no evento <strong style={{ color: 'var(--accent-primary)' }}>{eventoConvite.descricao}</strong>. Deseja fazer sua inscrição agora?
+              </p>
+            </div>
+
+            {(eventoConvite.tema || formatarPeriodoEvento(eventoConvite) || eventoConvite.local) && (
+              <div
+                style={{
+                  background: 'var(--bg-secondary)',
+                  border: '1px solid var(--border-color)',
+                  borderRadius: '10px',
+                  padding: '0.85rem 1rem',
+                  marginBottom: '1.5rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.45rem',
+                  fontSize: '0.85rem',
+                  color: 'var(--text-secondary)'
+                }}
+              >
+                {eventoConvite.tema && (
+                  <div style={{ fontWeight: '600', color: 'var(--text-primary)' }}>
+                    {eventoConvite.tema}
+                  </div>
+                )}
+                {formatarPeriodoEvento(eventoConvite) && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                    <Calendar size={15} color="var(--accent-primary)" style={{ flexShrink: 0 }} />
+                    <span>{formatarPeriodoEvento(eventoConvite)}</span>
+                  </div>
+                )}
+                {eventoConvite.local && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                    <MapPin size={15} color="#dc2626" style={{ flexShrink: 0 }} />
+                    <span>{eventoConvite.local}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <button
+                type="button"
+                onClick={handleInscreverAgora}
+                className="btn btn-primary"
+                style={{ width: '100%', justifyContent: 'center', padding: '0.75rem', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
+              >
+                <span>Inscrever-se agora</span>
+                <ArrowRight size={18} />
+              </button>
+
+              {/* <button
+                type="button"
+                onClick={handleAdiarConvite}
+                className="btn btn-secondary"
+                style={{ width: '100%', justifyContent: 'center', padding: '0.65rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
+              >
+                <Clock size={16} />
+                <span>Mais tarde</span>
+              </button> */}
+            </div>
+          </div>
         </div>
       )}
 
