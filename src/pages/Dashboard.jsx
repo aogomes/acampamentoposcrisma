@@ -211,13 +211,13 @@ export const Dashboard = () => {
           <p style={{ margin: 0, fontSize: '1.1rem' }}>
             Olá, <strong style={{ color: 'var(--text-primary)' }}>{userProfile.nome}</strong>!
           </p>
-          <div style={{ marginTop: '0.5rem', display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          {/* <div style={{ marginTop: '0.5rem', display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
             {userProfile.perfil === 'PENDENTE' && (
               <span style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
                 (Aguardando aprovação do administrador)
               </span>
             )}
-          </div>
+          </div> */}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', flexWrap: 'wrap' }}>
             {eventosAtivos.length > 0 ? (
               eventosAtivos.map((evento) => (
