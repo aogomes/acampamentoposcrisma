@@ -328,6 +328,10 @@ export const CadastroPessoa = () => {
     }
   };
 
+  const anosDisponiveis = useMemo(() => {
+    return Array.from(new Set(pessoas.map(p => p.ano).filter(Boolean))).sort((a, b) => Number(b) - Number(a));
+  }, [pessoas]);
+
   if (userProfile?.perfil !== 'ADMIN' && userProfile?.perfil !== 'GESTOR') {
     return (
       <div className="main-content">
@@ -687,10 +691,6 @@ export const CadastroPessoa = () => {
       accent: 'var(--accent-primary)'
     };
   };
-
-  const anosDisponiveis = useMemo(() => {
-    return Array.from(new Set(pessoas.map(p => p.ano).filter(Boolean))).sort((a, b) => Number(b) - Number(a));
-  }, [pessoas]);
 
   const filteredPessoas = pessoas.filter(p => {
     const matchesSearch = p.nome.toLowerCase().includes(searchTerm.toLowerCase()) ||

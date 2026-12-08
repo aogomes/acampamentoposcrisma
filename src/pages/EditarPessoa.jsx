@@ -20,10 +20,13 @@ import {
 import { ModalDependente, ListaDependentes, normalizarDependente, prepararPayloadDependente } from '../components/ModalDependente';
 import { validarCPF, formatarCPF } from '../utils/cpf';
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export const EditarPessoa = () => {
   const { userProfile, refreshProfile } = useAuth();
   const navigate = useNavigate();
   const { id } = useParams();
+  const isValidId = Boolean(id && UUID_REGEX.test(id));
 
   const [formData, setFormData] = useState({
     nome: '',
@@ -112,13 +115,19 @@ export const EditarPessoa = () => {
   };
 
   useEffect(() => {
+    if (!isValidId) {
+      setError('Cadastro de pessoa não encontrado ou identificador inválido.');
+      setLoadingData(false);
+      return;
+    }
     fetchPessoa();
     fetchUsuarios();
     fetchPadrinhosEMadrinhas();
     fetchEventoAtivo();
-  }, [id]);
+  }, [id, isValidId]);
 
   const fetchEventoAtivo = async () => {
+    if (!isValidId) return;
     const { data: eventos } = await supabase.from('apc_evento').select('id, descricao').eq('status', 'ATIVO');
     if (eventos && eventos.length > 0) {
       setEventosAtivos(eventos);
@@ -172,6 +181,11 @@ export const EditarPessoa = () => {
   };
 
   const fetchPessoa = async () => {
+    if (!isValidId) {
+      setError('Cadastro de pessoa não encontrado ou identificador inválido.');
+      setLoadingData(false);
+      return;
+    }
     try {
       setLoadingData(true);
       const { data, error } = await supabase

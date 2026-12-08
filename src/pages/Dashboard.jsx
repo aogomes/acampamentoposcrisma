@@ -27,12 +27,12 @@ const formatarPeriodoEvento = (evento) => {
 };
 
 export const Dashboard = () => {
-  const { user, userProfile, loading: authLoading } = useAuth();
+  const { user, userProfile, pessoaProfile: authPessoaProfile, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [afilhados, setAfilhados] = useState([]);
   const [padrinho, setPadrinho] = useState(null);
   const [madrinha, setMadrinha] = useState(null);
-  const [pessoaProfile, setPessoaProfile] = useState(null);
+  const [pessoaProfile, setPessoaProfile] = useState(authPessoaProfile || null);
   const [ano, setAno] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -313,16 +313,16 @@ export const Dashboard = () => {
                   <span>Ficha de Inscrição - {evento.descricao}</span>
                 </Link>
               ))
-            ) : (
+            ) : pessoaProfile?.id ? (
               <Link
-                to={`/editar-pessoa/${pessoaProfile?.id}`}
+                to={`/editar-pessoa/${pessoaProfile.id}`}
                 className="btn btn-tertiary"
                 style={{ padding: '0.5rem 1rem', fontSize: '0.875rem' }}
               >
                 <Edit2 size={16} />
                 <span style={{ marginLeft: '0.5rem' }}>Atualizar dados cadastrais</span>
               </Link>
-            )}
+            ) : null}
           </div>
         </div>
       </div>
