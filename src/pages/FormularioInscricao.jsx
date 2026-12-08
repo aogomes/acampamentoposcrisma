@@ -941,7 +941,7 @@ export const FormularioInscricao = () => {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-          {paramId && (
+          {paramId && eventosAtivos.some((ev) => ev.status === 'ATIVO') && (
             <button
               type="button"
               onClick={() => navigate('/inscricao')}

@@ -1103,28 +1103,30 @@ export const AdminAcampamentos = () => {
                 {exportingExcel ? 'Gerando...' : 'Exportar Excel'}
               </button>
             )}
-            <button
-              onClick={() => {
-                setIsCreating(!isCreating);
-                setSuccess('');
-                setError('');
-                setFormData({
-                  evento_id: evento_id || '',
-                  pessoa_id: '',
-                  titular_id: null,
-                  titular_equipe: [],
-                  titular_inscrito: true,
-                  conjuge_id: null,
-                  conjuge_pessoa_id: '',
-                  conjuge_equipe: [],
-                  conjuge_inscrito: false
-                });
-              }}
-              className={isCreating ? "btn btn-secondary" : "btn btn-primary"}
-              style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
-            >
-              {isCreating ? 'Voltar para Lista' : <><Plus size={20} /> Nova Inscrição</>}
-            </button>
+            {(isCreating || currentEvento?.status === 'ATIVO') && (
+              <button
+                onClick={() => {
+                  setIsCreating(!isCreating);
+                  setSuccess('');
+                  setError('');
+                  setFormData({
+                    evento_id: evento_id || '',
+                    pessoa_id: '',
+                    titular_id: null,
+                    titular_equipe: [],
+                    titular_inscrito: true,
+                    conjuge_id: null,
+                    conjuge_pessoa_id: '',
+                    conjuge_equipe: [],
+                    conjuge_inscrito: false
+                  });
+                }}
+                className={isCreating ? "btn btn-secondary" : "btn btn-primary"}
+                style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+              >
+                {isCreating ? 'Voltar para Lista' : <><Plus size={20} /> Nova Inscrição</>}
+              </button>
+            )}
           </div>
         </div>
 

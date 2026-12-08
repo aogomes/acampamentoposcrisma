@@ -259,6 +259,7 @@ export const MinhasInscricoesAcampamento = () => {
   const totalInscricoes = inscricoes.length;
   const totalMinhas = useMemo(() => inscricoes.filter(i => i.pessoa_id === pessoaProfile?.id).length, [inscricoes, pessoaProfile?.id]);
   const totalDependentes = useMemo(() => inscricoes.filter(i => i.pessoa_id !== pessoaProfile?.id).length, [inscricoes, pessoaProfile?.id]);
+  const temEventoAtivo = useMemo(() => eventosAtivos.some(evt => evt.status === 'ATIVO'), [eventosAtivos]);
 
   return (
     <div className="main-content">
@@ -297,23 +298,25 @@ export const MinhasInscricoesAcampamento = () => {
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-          <button
-            onClick={() => navigate('/inscricao')}
-            className="btn btn-primary"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              padding: '0.65rem 1.15rem',
-              borderRadius: '10px',
-              fontWeight: '600'
-            }}
-          >
-            <Plus size={18} />
-            <span>Nova Inscrição</span>
-          </button>
-        </div>
+        {temEventoAtivo && (
+          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <button
+              onClick={() => navigate('/inscricao')}
+              className="btn btn-primary"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                padding: '0.65rem 1.15rem',
+                borderRadius: '10px',
+                fontWeight: '600'
+              }}
+            >
+              <Plus size={18} />
+              <span>Nova Inscrição</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Barra de Filtros e Busca com detalhe de totais */}
@@ -441,21 +444,23 @@ export const MinhasInscricoesAcampamento = () => {
               ? 'Nenhum resultado corresponde aos filtros aplicados. Tente ajustar os termos de busca.'
               : 'Você ainda não possui inscrições cadastradas para o acampamento.'}
           </p>
-          <button
-            onClick={() => navigate('/inscricao')}
-            className="btn btn-primary"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              padding: '0.75rem 1.5rem',
-              borderRadius: '10px',
-              fontWeight: '600'
-            }}
-          >
-            <Plus size={18} />
-            <span>Fazer Inscrição</span>
-          </button>
+          {temEventoAtivo && (
+            <button
+              onClick={() => navigate('/inscricao')}
+              className="btn btn-primary"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                padding: '0.75rem 1.5rem',
+                borderRadius: '10px',
+                fontWeight: '600'
+              }}
+            >
+              <Plus size={18} />
+              <span>Fazer Inscrição</span>
+            </button>
+          )}
         </div>
       ) : (
         <>
