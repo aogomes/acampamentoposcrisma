@@ -7,6 +7,7 @@ import {
   MAX_FOTO_BYTES,
   MAX_VIDEO_BYTES,
   inferirMimeType,
+  obterSeloQualidadeMidia,
   formatarTamanhoArquivo,
   getDrivePublicThumbUrl,
   getDrivePublicImageUrl,
@@ -1281,6 +1282,7 @@ export const GaleriaMidia = () => {
                 const podeEditarLegenda = isAdminOrGestor || (m.user_id === user?.id && m.status === 'PENDENTE');
                 const estaSelecionado = selecionadosIds.includes(m.id);
                 const estaEditandoLegenda = editandoLegendaId === m.id && !midiaSelecionada;
+                const seloQualidade = isAdminOrGestor ? obterSeloQualidadeMidia(m) : null;
 
                 return (
                   <div
@@ -1435,6 +1437,32 @@ export const GaleriaMidia = () => {
                         >
                           {estaSelecionado && <Check size={16} strokeWidth={3} />}
                         </button>
+                      )}
+
+                      {seloQualidade && (
+                        <span
+                          title={seloQualidade.tooltip}
+                          style={{
+                            position: 'absolute',
+                            bottom: '0.5rem',
+                            left: '0.5rem',
+                            fontSize: '0.66rem',
+                            fontWeight: 600,
+                            padding: '0.12rem 0.45rem',
+                            borderRadius: '5px',
+                            background:
+                              seloQualidade.tipo === 'WHATSAPP'
+                                ? 'rgba(21, 128, 61, 0.84)'
+                                : 'rgba(180, 83, 9, 0.84)',
+                            color:
+                              seloQualidade.tipo === 'WHATSAPP'
+                                ? '#dcfce7'
+                                : '#fef3c7',
+                            letterSpacing: '0.01em'
+                          }}
+                        >
+                          {seloQualidade.label}
+                        </span>
                       )}
 
                       <span
@@ -1649,7 +1677,7 @@ export const GaleriaMidia = () => {
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
                 <Upload size={22} color="var(--accent-primary)" />
                 <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700 }}>
-                  Enviar Fotos e Vídeos
+                  Compartilhar Fotos e Vídeos
                 </h3>
               </div>
               <button
@@ -1664,13 +1692,12 @@ export const GaleriaMidia = () => {
 
             <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
               Evento: <strong>{eventoSelecionado?.descricao}</strong>
-              {!isAdminOrGestor && (
-                <>
-                  <br /><br />
-                  Compartilhe as fotos e os vídeos que você gravou para serem selecionados e inseridos no filme.
-                  {/* Os arquivos enviados ficarão <strong>aguardando aprovação</strong> de um Administrador ou Gestor antes de aparecerem na galeria. */}
-                </>
-              )}
+              <>
+                <br /><br />
+                Compartilhe as fotos e os vídeos que você gravou para serem selecionados e inseridos no filme.
+                {/* Os arquivos enviados ficarão <strong>aguardando aprovação</strong> de um Administrador ou Gestor antes de aparecerem na galeria. */}
+              </>
+
             </p>
 
             {uploadErro && (
@@ -1926,6 +1953,27 @@ export const GaleriaMidia = () => {
                 </strong>
                 {(isAdminOrGestor || midiaSelecionada.status !== 'REJEITADO') &&
                   renderStatusBadge(midiaSelecionada.status)}
+                {isAdminOrGestor && (() => {
+                  const seloLightbox = obterSeloQualidadeMidia(midiaSelecionada);
+                  if (!seloLightbox) return null;
+                  const ehWa = seloLightbox.tipo === 'WHATSAPP';
+                  return (
+                    <span
+                      title={seloLightbox.tooltip}
+                      style={{
+                        fontSize: '0.7rem',
+                        fontWeight: 600,
+                        padding: '0.15rem 0.5rem',
+                        borderRadius: '999px',
+                        background: ehWa ? '#f0fdf4' : '#fffbeb',
+                        border: `1px solid ${ehWa ? '#bbf7d0' : '#fde68a'}`,
+                        color: ehWa ? '#15803d' : '#b45309'
+                      }}
+                    >
+                      {seloLightbox.label}
+                    </span>
+                  );
+                })()}
               </div>
               <button
                 type="button"

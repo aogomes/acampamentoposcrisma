@@ -29,6 +29,44 @@ export const inferirMimeType = (file) => {
   return EXT_TO_MIME[ext] || '';
 };
 
+export const LIMITE_BAIXA_QUALIDADE_BYTES = 1024 * 1024; // 1 MB
+
+export const ehArquivoWhatsApp = (nomeArquivo) => {
+  const nome = String(nomeArquivo || '').trim();
+  if (!nome) return false;
+  return (
+    /^whatsapp[\s_-]*(image|video)/i.test(nome) ||
+    /^(img|vid)-\d{8}-wa\d+/i.test(nome)
+  );
+};
+
+export const obterSeloQualidadeMidia = (midia) => {
+  if (!midia) return null;
+  const isWhatsApp = ehArquivoWhatsApp(midia.nome_arquivo);
+  const tamanho = Number(midia.tamanho_bytes || 0);
+  const menorQue1Mb = tamanho > 0 && tamanho < LIMITE_BAIXA_QUALIDADE_BYTES;
+
+  if (isWhatsApp) {
+    return {
+      tipo: 'WHATSAPP',
+      label: 'WhatsApp',
+      tooltip: menorQue1Mb
+        ? 'Arquivo do WhatsApp menor que 1 MB (comprimido)'
+        : 'Arquivo identificado pelo nome como salvo do WhatsApp (pode estar comprimido)'
+    };
+  }
+
+  if (menorQue1Mb) {
+    return {
+      tipo: 'COMPRIMIDO',
+      label: 'Comprimido',
+      tooltip: 'Arquivo menor que 1 MB — possivelmente salvo do WhatsApp ou com resolução reduzida'
+    };
+  }
+
+  return null;
+};
+
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 const EDGE_FUNCTION_URL = `${supabaseUrl}/functions/v1/google-drive-galeria`;
