@@ -1716,7 +1716,7 @@ export const GaleriaMidia = () => {
             </div>
 
             {/* Legenda opcional */}
-            <div className="form-group" style={{ marginBottom: '1rem' }}>
+            {/* <div className="form-group" style={{ marginBottom: '1rem' }}>
               <label className="form-label" htmlFor="galeria-legenda">
                 Legenda / Descrição (opcional)
               </label>
@@ -1730,7 +1730,7 @@ export const GaleriaMidia = () => {
                 disabled={enviandoArquivos}
                 maxLength={300}
               />
-            </div>
+            </div> */}
 
             {/* Fila de Arquivos */}
             {filaUpload.length > 0 && (
