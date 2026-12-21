@@ -827,7 +827,7 @@ export const GaleriaMidia = () => {
                 Galeria de Fotos e Vídeos
               </h1>
               <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
-                Compartilhe e reviva os momentos do Acampamento Pós-Crisma.
+                Compartilhe as fotos e os vídeos que você gravou para serem selecionados e inseridos no filme do Acampamento.
               </p>
             </div>
           </div>
