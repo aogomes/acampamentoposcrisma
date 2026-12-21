@@ -126,7 +126,7 @@ export const GaleriaMidia = () => {
 
   const galeriaPrivada = Boolean(eventoSelecionado?.galeria_privada);
   const somenteMeusEnvios = galeriaPrivada && !isAdminOrGestor;
-  const abaEfetiva = somenteMeusEnvios ? 'MEUS_ENVIOS' : abaAtiva;
+  const abaEfetiva = !isAdminOrGestor ? 'MEUS_ENVIOS' : abaAtiva;
 
   // Carregar lista de eventos
   const fetchEventos = useCallback(async () => {
@@ -172,8 +172,8 @@ export const GaleriaMidia = () => {
     if (!abaParam) return;
     if (isAdminOrGestor && ['APROVADOS', 'PENDENTES', 'REJEITADOS'].includes(abaParam)) {
       setAbaAtiva(abaParam);
-    } else if (!isAdminOrGestor && ['APROVADOS', 'MEUS_ENVIOS'].includes(abaParam)) {
-      setAbaAtiva(abaParam);
+    } else if (!isAdminOrGestor) {
+      setAbaAtiva('MEUS_ENVIOS');
     }
   }, [abaParam, isAdminOrGestor]);
 
@@ -201,8 +201,8 @@ export const GaleriaMidia = () => {
         .eq('evento_id', evId)
         .order('created_at', { ascending: false });
 
-      // Quando a galeria está privada, usuário comum visualiza apenas os seus próprios envios
-      if (evPrivado && !isAdminOrGestor && user?.id) {
+      // Usuários comuns visualizam apenas seus próprios envios (aba Galeria/Aprovados é exclusiva de ADMIN/GESTOR)
+      if (!isAdminOrGestor && user?.id) {
         query = query.eq('user_id', user.id);
       }
 
@@ -784,7 +784,7 @@ export const GaleriaMidia = () => {
     }
     return (
       <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '999px', background: '#fef3c7', color: '#92400e', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-        <Clock size={11} /> Aguardando aprovação
+        <Clock size={11} /> Aguardando
       </span>
     );
   };
@@ -986,7 +986,7 @@ export const GaleriaMidia = () => {
           <div className="glass-panel" style={{ padding: '1rem', marginBottom: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
             {/* Abas */}
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', borderBottom: '1px solid var(--border-color, #e2e8f0)', paddingBottom: '0.75rem' }}>
-              {!somenteMeusEnvios && (
+              {isAdminOrGestor && (
                 <button
                   type="button"
                   onClick={() => setAbaAtiva('APROVADOS')}
@@ -994,7 +994,7 @@ export const GaleriaMidia = () => {
                   style={{ padding: '0.45rem 0.9rem', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
                 >
                   <Images size={15} />
-                  <span>{isAdminOrGestor ? 'Aprovados' : 'Galeria'} ({contadores.aprovados})</span>
+                  <span>Aprovados ({contadores.aprovados})</span>
                 </button>
               )}
 
@@ -1013,7 +1013,7 @@ export const GaleriaMidia = () => {
                     }}
                   >
                     <Clock size={15} />
-                    <span>Aguardando Aprovação</span>
+                    <span>Aguardando</span>
                     {contadores.pendentes > 0 && (
                       <span
                         style={{
@@ -1460,7 +1460,8 @@ export const GaleriaMidia = () => {
                           <User size={13} color="var(--accent-primary)" />
                           <span>{m.enviado_por_nome}</span>
                         </span>
-                        {(isAdminOrGestor || abaEfetiva === 'MEUS_ENVIOS') && renderStatusBadge(m.status)}
+                        {(isAdminOrGestor || (abaEfetiva === 'MEUS_ENVIOS' && m.status !== 'REJEITADO')) &&
+                          renderStatusBadge(m.status)}
                       </div>
 
                       {estaEditandoLegenda ? (
@@ -1665,8 +1666,9 @@ export const GaleriaMidia = () => {
               Evento: <strong>{eventoSelecionado?.descricao}</strong>
               {!isAdminOrGestor && (
                 <>
-                  <br />
-                  Os arquivos enviados ficarão <strong>aguardando aprovação</strong> de um Administrador ou Gestor antes de aparecerem na galeria.
+                  <br /><br />
+                  Compartilhe as fotos e os vídeos que você gravou para serem selecionados e inseridos no filme.
+                  {/* Os arquivos enviados ficarão <strong>aguardando aprovação</strong> de um Administrador ou Gestor antes de aparecerem na galeria. */}
                 </>
               )}
             </p>
@@ -1812,7 +1814,7 @@ export const GaleriaMidia = () => {
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
               >
                 {enviandoArquivos ? <Loader2 size={16} className="spin" /> : <Upload size={16} />}
-                <span>{enviandoArquivos ? 'Enviando...' : 'Enviar para Galeria'}</span>
+                <span>{enviandoArquivos ? 'Enviando...' : 'Enviar para o Drive'}</span>
               </button>
             </div>
           </div>
@@ -1922,7 +1924,8 @@ export const GaleriaMidia = () => {
                 <strong style={{ fontSize: '0.95rem', color: 'var(--text-primary)' }}>
                   Compartilhado por {midiaSelecionada.enviado_por_nome}
                 </strong>
-                {renderStatusBadge(midiaSelecionada.status)}
+                {(isAdminOrGestor || midiaSelecionada.status !== 'REJEITADO') &&
+                  renderStatusBadge(midiaSelecionada.status)}
               </div>
               <button
                 type="button"
