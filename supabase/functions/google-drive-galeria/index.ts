@@ -305,7 +305,8 @@ async function authenticateUser(
     supabaseAdmin.from('apc_pessoa').select('id, nome, email').eq('user_id', user.id).maybeSingle(),
   ]);
 
-  const isAdminOrGestor = perfil?.perfil === 'ADMIN' || perfil?.perfil === 'GESTOR';
+  const isAdmin = perfil?.perfil === 'ADMIN';
+  const isAdminOrGestor = isAdmin || perfil?.perfil === 'GESTOR';
   const nome = pessoa?.nome || perfil?.nome || user.user_metadata?.nome || user.email || 'Participante';
 
   return {
@@ -314,6 +315,7 @@ async function authenticateUser(
     pessoa,
     nome,
     email: user.email || perfil?.email || null,
+    isAdmin,
     isAdminOrGestor,
   };
 }
@@ -759,10 +761,10 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ midia: updated });
     }
 
-    // 4. ALTERNAR GALERIA PRIVADA / ABERTA — somente ADMIN/GESTOR
+    // 4. ALTERNAR GALERIA PRIVADA / ABERTA — somente ADMIN
     if (action === 'toggle-privacy') {
-      if (!authCtx.isAdminOrGestor) {
-        return jsonResponse({ error: 'Apenas administradores e gestores podem alterar a privacidade da galeria.' }, 403);
+      if (!authCtx.isAdmin) {
+        return jsonResponse({ error: 'Apenas administradores podem alterar a privacidade da galeria.' }, 403);
       }
 
       const { evento_id, privada } = body;

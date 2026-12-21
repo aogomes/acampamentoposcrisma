@@ -71,7 +71,8 @@ const formatarDataHoraBR = (isoStr) => {
 export const GaleriaMidia = () => {
   const { user, userProfile, loading: authLoading } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const isAdminOrGestor = userProfile?.perfil === 'ADMIN' || userProfile?.perfil === 'GESTOR';
+  const isAdmin = userProfile?.perfil === 'ADMIN';
+  const isAdminOrGestor = isAdmin || userProfile?.perfil === 'GESTOR';
 
   const eventoIdParam = searchParams.get('eventoId') || '';
   const abaParam = searchParams.get('aba') || '';
@@ -360,7 +361,7 @@ export const GaleriaMidia = () => {
   // Ações de ADMIN/GESTOR: Privacidade e Moderação
   // ============================================================================
   const handleTogglePrivacidade = async () => {
-    if (!eventoSelecionado || !isAdminOrGestor) return;
+    if (!eventoSelecionado || !isAdmin) return;
     const novoEstado = !galeriaPrivada;
     const mensagemConfirmacao = novoEstado
       ? `Deseja tornar a galeria de "${eventoSelecionado.descricao}" PRIVADA?\n\nOs usuários comuns passarão a visualizar apenas as fotos e vídeos que eles mesmos enviaram (sem acesso aos arquivos de outros participantes nem links públicos do Drive). Administradores e Gestores continuarão visualizando tudo.`
@@ -831,7 +832,7 @@ export const GaleriaMidia = () => {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-            {isAdminOrGestor && eventoSelecionado && (
+            {isAdmin && eventoSelecionado && (
               <button
                 type="button"
                 onClick={handleTogglePrivacidade}
@@ -847,7 +848,7 @@ export const GaleriaMidia = () => {
                   background: galeriaPrivada ? 'rgba(239, 68, 68, 0.1)' : 'rgba(16, 185, 129, 0.1)',
                   color: galeriaPrivada ? '#b91c1c' : '#15803d'
                 }}
-                title={galeriaPrivada ? 'Clique para liberar a galeria aos usuários' : 'Clique para bloquear a galeria (somente Admin/Gestor)'}
+                title={galeriaPrivada ? 'Clique para liberar a galeria aos usuários' : 'Clique para tornar a galeria privada (somente Admin)'}
               >
                 {galeriaPrivada ? <Lock size={17} /> : <Unlock size={17} />}
                 <span>
