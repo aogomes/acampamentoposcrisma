@@ -17,6 +17,7 @@ import { AdminPagamentos } from './pages/AdminPagamentos';
 import { AdminAuditoria } from './pages/AdminAuditoria';
 import { MeusAfilhados } from './pages/MeusAfilhados';
 import { MinhasInscricoesAcampamento as InscricoesAcampamento } from './pages/InscricoesAcampamento';
+import { GaleriaMidia } from './pages/GaleriaMidia';
 import { RedefinirSenha } from './pages/RedefinirSenha';
 import { iniciarMonitoramentoErrosGlobais } from './services/auditoriaService';
 import './index.css';
@@ -71,6 +72,14 @@ function App() {
               <ProtectedRoute>
                 <Layout>
                   <InscricoesAcampamento />
+                </Layout>
+              </ProtectedRoute>
+            } />
+
+            <Route path="/galeria" element={
+              <ProtectedRoute>
+                <Layout>
+                  <GaleriaMidia />
                 </Layout>
               </ProtectedRoute>
             } />

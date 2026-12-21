@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
-import { Users, Info, Edit2, Trash2, CheckCircle2, ClipboardCheck, Tent, Calendar, MapPin, Clock, ArrowRight, X } from 'lucide-react';
+import { Users, Info, Edit2, Trash2, CheckCircle2, ClipboardCheck, Tent, Calendar, MapPin, Clock, ArrowRight, X, Images } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 
 const formatarDataBR = (dataStr) => {
@@ -43,6 +43,8 @@ export const Dashboard = () => {
 
   const [eventoConvite, setEventoConvite] = useState(null);
   const [showConviteInscricao, setShowConviteInscricao] = useState(false);
+  const [pendentesGaleria, setPendentesGaleria] = useState(0);
+  const [eventoPendenteGaleriaId, setEventoPendenteGaleriaId] = useState(null);
 
   const handleAdiarConvite = useCallback(() => {
     setShowConviteInscricao(false);
@@ -98,9 +100,25 @@ export const Dashboard = () => {
       // Buscar eventos ativos
       const { data: eventosData } = await supabase
         .from('apc_evento')
-        .select('id, descricao, equipes, data_inicio, data_fim, local, tema')
+        .select('id, descricao, equipes, data_inicio, data_fim, local, tema, galeria_privada')
         .eq('status', 'ATIVO')
         .order('data_inicio', { ascending: false });
+
+      // Se ADMIN/GESTOR, busca contagem de mídias pendentes na galeria
+      const perfilAtual = userProfile?.perfil;
+      if (perfilAtual === 'ADMIN' || perfilAtual === 'GESTOR') {
+        const { data: pendentesSample, count } = await supabase
+          .from('apc_midia')
+          .select('evento_id', { count: 'exact' })
+          .eq('status', 'PENDENTE')
+          .order('created_at', { ascending: false })
+          .limit(1);
+        setPendentesGaleria(typeof count === 'number' ? count : 0);
+        setEventoPendenteGaleriaId(pendentesSample?.[0]?.evento_id || null);
+      } else {
+        setPendentesGaleria(0);
+        setEventoPendenteGaleriaId(null);
+      }
 
       const eventos = eventosData || [];
       setEventosAtivos(eventos);
@@ -348,6 +366,85 @@ export const Dashboard = () => {
             <strong style={{ display: 'block', marginBottom: '0.25rem' }}>Data de Nascimento</strong>
             {pessoaProfile?.data_nascimento ? new Date(pessoaProfile.data_nascimento).toLocaleDateString('pt-BR') : '-'}
           </div>
+        </div>
+      </div>
+
+      {/* Atalho para Galeria de Fotos e Vídeos */}
+      <div
+        className="glass-panel"
+        style={{
+          padding: '1.35rem 1.75rem',
+          marginBottom: '1.25rem',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '1rem',
+          borderLeft: '4px solid #7c3aed'
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flex: '1 1 240px' }}>
+          <div
+            style={{
+              width: '44px',
+              height: '44px',
+              borderRadius: '12px',
+              background: 'linear-gradient(135deg, #2563eb, #7c3aed)',
+              color: '#ffffff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+              boxShadow: '0 4px 12px rgba(37, 99, 235, 0.2)'
+            }}
+          >
+            <Images size={22} />
+          </div>
+          <div>
+            <h4 style={{ fontWeight: 'bold', fontSize: '1rem', margin: '0 0 0.2rem 0' }}>
+              Galeria de Fotos e Vídeos
+            </h4>
+            <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
+              {eventoAtivo
+                ? `Veja e compartilhe fotos e vídeos de ${eventoAtivo.descricao}.`
+                : 'Compartilhe e reviva os melhores momentos dos acampamentos.'}
+            </p>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          {(userProfile.perfil === 'ADMIN' || userProfile.perfil === 'GESTOR') && pendentesGaleria > 0 && (
+            <Link
+              to={
+                eventoPendenteGaleriaId
+                  ? `/galeria?eventoId=${eventoPendenteGaleriaId}&aba=PENDENTES`
+                  : '/galeria?aba=PENDENTES'
+              }
+              className="btn btn-secondary"
+              style={{
+                padding: '0.5rem 0.95rem',
+                fontSize: '0.85rem',
+                borderColor: '#ea580c',
+                background: 'rgba(234, 88, 12, 0.1)',
+                color: '#c2410c',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem'
+              }}
+            >
+              <Clock size={15} />
+              <span>{pendentesGaleria} aguardando aprovação</span>
+            </Link>
+          )}
+          <Link
+            to={eventoAtivo ? `/galeria?eventoId=${eventoAtivo.id}` : '/galeria'}
+            className="btn btn-primary"
+            style={{ padding: '0.55rem 1.05rem', fontSize: '0.875rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
+          >
+            <Images size={16} />
+            <span>Abrir Galeria</span>
+            <ArrowRight size={15} />
+          </Link>
         </div>
       </div>
 

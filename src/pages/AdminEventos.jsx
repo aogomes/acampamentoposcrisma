@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
-import { Calendar, Plus, Trash2, Edit2, Search, Filter, FileSpreadsheet } from 'lucide-react';
+import { Calendar, Plus, Trash2, Edit2, Search, Filter, FileSpreadsheet, Images, Lock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { exportarRelatorioExcelEvento } from '../utils/relatorioExcel';
 
@@ -68,6 +68,7 @@ export const AdminEventos = () => {
           inclui_camiseta,
           status,
           equipes,
+          galeria_privada,
           apc_acampamento(count)
         `)
         .order('data_inicio', { ascending: false });
@@ -621,6 +622,27 @@ export const AdminEventos = () => {
                         </td>
                         <td style={{ textAlign: 'right' }}>
                           <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', alignItems: 'center' }}>
+                            <Link
+                              to={`/galeria?eventoId=${e.id}`}
+                              className="btn btn-secondary"
+                              style={{
+                                padding: '0.4rem 0.65rem',
+                                fontSize: '0.875rem',
+                                color: '#2563eb',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.35rem'
+                              }}
+                              title={
+                                e.galeria_privada
+                                  ? 'Abrir Galeria deste evento (Privada)'
+                                  : 'Abrir Galeria de Fotos e Vídeos deste evento'
+                              }
+                            >
+                              <Images size={16} />
+                              <span style={{ fontSize: '0.8rem', fontWeight: '600' }}>Galeria</span>
+                              {e.galeria_privada && <Lock size={12} color="#dc2626" />}
+                            </Link>
                             <button
                               type="button"
                               onClick={() => handleGerarRelatorio(e)}

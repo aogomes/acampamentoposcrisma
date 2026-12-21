@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { supabase } from '../lib/supabase';
 import {
   LogOut,
   UserPlus,
@@ -9,10 +10,9 @@ import {
   ChevronRight,
   Menu,
   ShieldCheck,
-  Link as LinkIcon,
   Calendar,
   Tent,
-  ClipboardCheck,
+  Images,
   Activity
 } from 'lucide-react';
 
@@ -22,12 +22,59 @@ import { registrarAuditoria } from '../services/auditoriaService';
 export const Layout = ({ children }) => {
   const { user, signOut, userProfile, pessoaProfile } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   // State for sidebar collapse (desktop) and mobile drawer
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [pendentesGaleria, setPendentesGaleria] = useState(0);
 
   const perfil = userProfile?.perfil || 'PENDENTE';
+  const isAdminOrGestor = perfil === 'ADMIN' || perfil === 'GESTOR';
+
+  const fetchPendentesGaleria = useCallback(async () => {
+    if (!user || !isAdminOrGestor) {
+      setPendentesGaleria(0);
+      return;
+    }
+    try {
+      const { count, error } = await supabase
+        .from('apc_midia')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'PENDENTE');
+
+      if (!error && typeof count === 'number') {
+        setPendentesGaleria(count);
+      }
+    } catch {
+      // Silencioso caso a tabela ainda não esteja disponível
+    }
+  }, [user, isAdminOrGestor]);
+
+  useEffect(() => {
+    if (!user || !isAdminOrGestor) return;
+    let active = true;
+
+    const carregar = async () => {
+      if (!active) return;
+      await fetchPendentesGaleria();
+    };
+
+    carregar();
+
+    const handleAtualizar = () => {
+      carregar();
+    };
+
+    window.addEventListener('galeria-pendentes-atualizado', handleAtualizar);
+    window.addEventListener('focus', handleAtualizar);
+
+    return () => {
+      active = false;
+      window.removeEventListener('galeria-pendentes-atualizado', handleAtualizar);
+      window.removeEventListener('focus', handleAtualizar);
+    };
+  }, [user, isAdminOrGestor, location.pathname, fetchPendentesGaleria]);
 
   // Auto-close mobile menu when clicking outside or resizing
   useEffect(() => {
@@ -119,6 +166,61 @@ export const Layout = ({ children }) => {
           >
             <div className="nav-item-icon"><Tent size={20} /></div>
             <span className="nav-item-text">Acampamento</span>
+          </NavLink>
+
+          <NavLink
+            to="/galeria"
+            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+            onClick={() => setIsMobileOpen(false)}
+            title={
+              isAdminOrGestor && pendentesGaleria > 0
+                ? `Galeria (${pendentesGaleria} aguardando aprovação)`
+                : 'Galeria'
+            }
+          >
+            <div className="nav-item-icon" style={{ position: 'relative' }}>
+              <Images size={20} />
+              {isAdminOrGestor && pendentesGaleria > 0 && isCollapsed && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: '-6px',
+                    right: '-8px',
+                    minWidth: '16px',
+                    height: '16px',
+                    padding: '0 4px',
+                    borderRadius: '999px',
+                    background: '#ea580c',
+                    color: '#ffffff',
+                    fontSize: '0.62rem',
+                    fontWeight: 800,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    lineHeight: 1
+                  }}
+                >
+                  {pendentesGaleria > 99 ? '99+' : pendentesGaleria}
+                </span>
+              )}
+            </div>
+            <span className="nav-item-text" style={{ flex: 1 }}>Galeria</span>
+            {isAdminOrGestor && pendentesGaleria > 0 && (
+              <span
+                className="nav-item-text"
+                style={{
+                  background: '#ea580c',
+                  color: '#ffffff',
+                  fontSize: '0.72rem',
+                  fontWeight: 800,
+                  padding: '0.1rem 0.5rem',
+                  borderRadius: '999px',
+                  lineHeight: 1.3
+                }}
+              >
+                {pendentesGaleria > 99 ? '99+' : pendentesGaleria}
+              </span>
+            )}
           </NavLink>
 
           {(pessoaProfile?.tipo_pessoa === 'PADRINHO' || pessoaProfile?.tipo_pessoa === 'MADRINHA') && (
